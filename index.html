@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repay India - Loan Recovery System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; min-height: 100vh; }
+        
+        .loader-wrapper {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75); display: none; justify-content: center;
+            align-items: center; z-index: 99999; backdrop-filter: blur(5px);
+        }
+        .loader-wrapper.active { display: flex; }
+        .loader-content {
+            background: white; padding: 45px 60px; border-radius: 24px;
+            text-align: center; animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .spinner {
+            width: 65px; height: 65px;
+            border: 5px solid #e5e7eb;
+            border-top-color: #2563eb;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .card {
+            background: white; border-radius: 24px; padding: 40px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.12);
+            max-width: 480px; width: 92%; margin: 60px auto;
+        }
+        .input-group { position: relative; margin-bottom: 20px; }
+        .input-group i {
+            position: absolute; left: 16px; top: 50%;
+            transform: translateY(-50%); color: #9ca3af; font-size: 18px;
+        }
+        .input-group input {
+            width: 100%; padding: 16px 16px 16px 48px;
+            border: 2px solid #e5e7eb; border-radius: 14px;
+            font-size: 15px; transition: 0.3s; outline: none; background: #f9fafb;
+        }
+        .input-group input:focus {
+            border-color: #2563eb; background: white;
+            box-shadow: 0 0 0 4px rgba(37,99,235,0.12);
+        }
+        .btn-primary {
+            width: 100%; padding: 16px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: white; border: none; border-radius: 14px;
+            font-size: 16px; font-weight: 600; cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(37,99,235,0.4);
+        }
+        
+        .details-card {
+            background: white; border-radius: 24px; padding: 35px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.12);
+            max-width: 600px; margin: 40px auto;
+        }
+        .detail-row {
+            display: flex; justify-content: space-between;
+            padding: 14px 0; border-bottom: 1px solid #f3f4f6;
+            align-items: center;
+        }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-label { color: #6b7280; font-weight: 500; font-size: 14px; min-width: 120px; }
+        .detail-value { font-weight: 600; color: #111827; font-size: 15px; text-align: right; }
+        .status-badge {
+            padding: 5px 16px; border-radius: 50px; font-size: 13px; font-weight: 600;
+        }
+        .status-unsettled { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+        .status-settled { background: #f0fdf4; color: #16a34a; border: 1px solid #86efac; }
+        .customer-img {
+            width: 110px; height: 110px; border-radius: 50%; object-fit: cover;
+            border: 5px solid #2563eb; margin: 0 auto 20px; display: block;
+            box-shadow: 0 8px 25px rgba(37,99,235,0.2);
+        }
+        .gradient-bg { background: linear-gradient(135deg, #0f172a, #1e293b); }
+        
+        .sidebar { background: linear-gradient(180deg, #0f172a, #1e293b); }
+        .sidebar a:hover { background: rgba(255,255,255,0.08); }
+        .stat-card { transition: 0.3s; cursor: pointer; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+            display: none; justify-content: center; align-items: center;
+            z-index: 99998; backdrop-filter: blur(4px);
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: white; padding: 35px; border-radius: 24px;
+            max-width: 600px; width: 92%; max-height: 90vh; overflow-y: auto;
+            animation: slideUp 0.35s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        @keyframes slideUp {
+            0% { transform: translateY(60px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .form-input {
+            width: 100%; padding: 12px 16px; border: 2px solid #e5e7eb;
+            border-radius: 12px; outline: none; transition: 0.3s;
+            font-size: 14px; background: #f9fafb;
+        }
+        .form-input:focus { border-color: #2563eb; background: white; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+        .btn { padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: 0.3s; border: none; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-blue { background: linear-gradient(135deg, #2563eb, #7c3aed); color: white; }
+        .btn-blue:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.4); }
+        .btn-green { background: #10b981; color: white; }
+        .btn-green:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16,185,129,0.4); }
+        .btn-red { background: #ef4444; color: white; }
+        .btn-red:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(239,68,68,0.4); }
+        .btn-gray { background: #f3f4f6; color: #374151; }
+        .btn-gray:hover { background: #e5e7eb; }
+        
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 14px 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; border-bottom: 2px solid #e5e7eb; white-space: nowrap; }
+        td { padding: 14px 12px; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+        tr:hover td { background: #f9fafb; }
+        
+        .nav-link {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+            border-radius: 12px; color: #94a3b8; transition: 0.3s; cursor: pointer;
+            font-size: 14px; font-weight: 500;
+        }
+        .nav-link:hover, .nav-link.active { background: rgba(255,255,255,0.08); color: white; }
+        .nav-link i { width: 20px; text-align: center; }
+        
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -100%; width: 280px; height: 100vh; z-index: 100; transition: 0.3s; }
+            .sidebar.open { left: 0; }
+            .card, .details-card { margin: 30px auto; padding: 25px; }
+            .detail-label { min-width: 90px; font-size: 13px; }
+            .detail-value { font-size: 13px; }
+        }
+
+        .link-box {
+            background: #f0fdf4;
+            border: 2px dashed #86efac;
+            border-radius: 16px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .link-box p { word-break: break-all; color: #16a34a; font-weight: 600; font-size: 14px; }
+        
+        .otp-display {
+            background: #fffbeb;
+            border: 2px dashed #fcd34d;
+            border-radius: 12px;
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 8px;
+            color: #d97706;
+        }
+    </style>
+</head>
+<body>
+
+<div class="loader-wrapper" id="loader">
+    <div class="loader-content">
+        <div class="spinner"></div>
+        <h3 class="text-xl font-bold text-gray-800">⏳ Processing</h3>
+        <p class="text-gray-400 mt-2 text-sm">Kripya pratiksha karein...</p>
+        <div class="w-full bg-gray-200 rounded-full h-2 mt-4">
+            <div class="bg-gradient-to-r from-blue-500 to-purple-600 h-2 rounded-full" id="loaderBar" style="width:0%"></div>
+        </div>
+    </div>
+</div>
+
+<div id="app"></div>
+
+<script>
+// =============================================
+// DATA STORE - LocalStorage
+// =============================================
+const DB = {
+    get(key, def = null) {
+        try {
+            const d = localStorage.getItem('repay_' + key);
+            return d ? JSON.parse(d) : def;
+        } catch(e) { return def; }
+    },
+    set(key, val) {
+        localStorage.setItem('repay_' + key, JSON.stringify(val));
+    },
+    init() {
+        if(!this.get('admin')) this.set('admin', { username: 'admin', password: 'admin123' });
+        if(!this.get('otp')) this.set('otp', '123456');
+        if(!this.get('customers')) this.set('customers', []);
+    }
+};
+
+// =============================================
+// LOADER
+// =============================================
+function showLoader(cb) {
+    $('#loader').addClass('active');
+    let w = 0;
+    const bar = document.getElementById('loaderBar');
+    const intv = setInterval(() => {
+        w += 2;
+        if(bar) bar.style.width = w + '%';
+        if(w >= 100) {
+            clearInterval(intv);
+            setTimeout(() => {
+                $('#loader').removeClass('active');
+                if(bar) bar.style.width = '0%';
+                if(cb) cb();
+            }, 200);
+        }
+    }, 50);
+}
+
+// =============================================
+// UTILITY
+// =============================================
+function genId() {
+    return 'CID' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2,6).toUpperCase();
+}
+function genOrderId() {
+    return 'ORD-' + Date.now().toString().slice(-6);
+}
+
+// =============================================
+// ROUTER
+// =============================================
+function goTo(screen, data = null) {
+    showLoader(() => {
+        render(screen, data);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+}
+
+function render(screen, data = null) {
+    DB.init();
+    const app = document.getElementById('app');
+    const isAdmin = DB.get('admin_logged');
+    const loggedCust = DB.get('logged_customer');
+    
+    switch(screen) {
+        case 'home': renderHome(app); break;
+        case 'customer-login': renderCustomerLogin(app, data); break;
+        case 'customer-otp': renderCustomerOtp(app, data); break;
+        case 'customer-details': renderCustomerDetails(app); break;
+        case 'admin-login': renderAdminLogin(app); break;
+        case 'admin': renderAdmin(app); break;
+        default:
+            if(loggedCust) {
+                const custs = DB.get('customers', []);
+                if(custs.find(c => c.id === loggedCust)) renderCustomerDetails(app);
+                else { DB.set('logged_customer', null); renderHome(app); }
+            } else if(isAdmin) renderAdmin(app);
+            else renderHome(app);
+    }
+}
+
+// =============================================
+// HOME - Landing Page
+// =============================================
+function renderHome(app) {
+    app.innerHTML = `
+    <div class="gradient-bg min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #0f172a, #1e293b);">
+        <div class="text-center">
+            <div class="bg-blue-500/10 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 backdrop-blur-sm border border-blue-500/20">
+                <i class="fas fa-hand-holding-heart text-5xl text-blue-400"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">🇮🇳 Repay India</h1>
+            <p class="text-blue-200/80 text-lg mb-10">Loan Recovery Management System</p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="goTo('customer-login')" class="btn btn-blue px-8 py-4 text-lg shadow-xl shadow-blue-500/20">
+                    <i class="fas fa-user mr-2"></i> Customer Login
+                </button>
+                <button onclick="goTo('admin-login')" class="btn bg-white/10 text-white px-8 py-4 text-lg hover:bg-white/20 backdrop-blur-sm border border-white/10">
+                    <i class="fas fa-shield-alt mr-2"></i> Admin Panel
+                </button>
+            </div>
+            <p class="text-gray-500 text-sm mt-10">Secure • Verified • Instant</p>
+        </div>
+    </div>`;
+}
+
+// =============================================
+// CUSTOMER LOGIN
+// =============================================
+function renderCustomerLogin(app, data) {
+    app.innerHTML = `
+    <div class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #0f172a, #1e293b);">
+        <div class="card">
+            <div class="text-center mb-8">
+                <div class="bg-blue-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-5">
+                    <i class="fas fa-mobile-alt text-4xl text-blue-600"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">Customer Login</h2>
+                <p class="text-gray-500 mt-2 text-sm">Apna registered phone number daalein</p>
+            </div>
+            <form id="custPhoneForm">
+                <div class="input-group">
+                    <i class="fas fa-phone-alt"></i>
+                    <input type="tel" id="custPhone" placeholder="10-digit phone number" required maxlength="10" 
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="pl-12">
+                </div>
+                <button type="submit" class="btn-primary">
+                    Send OTP <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </form>
+            <div class="mt-6 pt-6 border-t border-gray-100 text-center space-y-2">
+                <button onclick="goTo('admin-login')" class="text-blue-500 hover:text-blue-700 text-sm font-medium block w-full">
+                    <i class="fas fa-shield-alt mr-1"></i> Admin Login
+                </button>
+                <button onclick="goTo('home')" class="text-gray-400 hover:text-gray-600 text-sm block w-full">
+                    <i class="fas fa-home mr-1"></i> Home
+                </button>
+            </div>
+        </div>
+    </div>`;
+
+    document.getElementById('custPhoneForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const phone = document.getElementById('custPhone').value;
+        if(phone.length < 10) { alert('Valid 10-digit phone number daalein!'); return; }
+        
+        const custs = DB.get('customers', []);
+        const match = custs.find(c => c.phone === phone);
+        if(!match) { alert('❌ Yeh phone number humare records mein nahi hai. Kripya admin se contact karein.'); return; }
+        
+        DB.set('temp_phone', phone);
+        DB.set('temp_customer_id', match.id);
+        goTo('customer-otp', { phone });
+    });
+}
+
+// =============================================
+// CUSTOMER OTP
+// =============================================
+function renderCustomerOtp(app, data) {
+    const phone = data?.phone || DB.get('temp_phone');
+    
+    app.innerHTML = `
+    <div class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #0f172a, #1e293b);">
+        <div class="card">
+            <div class="text-center mb-8">
+                <div class="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-5">
+                    <i class="fas fa-shield-alt text-4xl text-green-600"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">OTP Verify</h2>
+                <p class="text-gray-500 mt-2 text-sm">Phone: <strong>${phone}</strong></p>
+                <div class="mt-4 bg-yellow-50 border border-yellow-200 rounded-xl p-3">
+                    <p class="text-xs text-yellow-700">Admin ne jo OTP set kiya hai, woh daalein</p>
+                </div>
+            </div>
+            <form id="custOtpForm">
+                <div class="input-group">
+                    <i class="fas fa-key"></i>
+                    <input type="text" id="custOtp" placeholder="6-digit OTP" required maxlength="6"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="pl-12 text-center text-2xl tracking-widest">
+                </div>
+                <button type="submit" class="btn-primary">
+                    Verify OTP <i class="fas fa-check-circle ml-2"></i>
+                </button>
+            </form>
+            <div class="mt-4 text-center">
+                <button onclick="goTo('customer-login')" class="text-blue-500 hover:text-blue-700 text-sm">
+                    <i class="fas fa-arrow-left mr-1"></i> Phone number badlein
+                </button>
+            </div>
+        </div>
+    </div>`;
+
+    document.getElementById('custOtpForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const otp = document.getElementById('custOtp').value;
+        const validOtp = DB.get('otp', '123456');
+        
+        if(otp.length < 6) { alert('6-digit OTP daalein!'); return; }
+        if(otp !== validOtp) { alert('❌ Galat OTP! Dobara try karein.'); return; }
+        
+        const custId = DB.get('temp_customer_id');
+        if(custId) {
+            DB.set('logged_customer', custId);
+            goTo('customer-details');
+        } else {
+            alert('Error! Admin se contact karein.');
+        }
+    });
+}
+
+// =============================================
+// CUSTOMER DETAILS
+// =============================================
+function renderCustomerDetails(app) {
+    const custId = DB.get('logged_customer');
+    const custs = DB.get('customers', []);
+    const c = custs.find(x => x.id === custId);
+    
+    if(!c) {
+        DB.set('logged_customer', null);
+        goTo('home');
+        return;
+    }
+    
+    const pic = c.customer_pic 
+        ? `<img src="${c.customer_pic}" class="customer-img" onerror="this.outerHTML='<div class=\\'customer-img flex items-center justify-center bg-blue-100 text-blue-500 text-4xl\\'><i class=\\'fas fa-user-circle\\'></i></div>'">`
+        : `<div class="customer-img flex items-center justify-center bg-blue-100 text-blue-500 text-4xl"><i class="fas fa-user-circle"></i></div>`;
+    
+    const stCls = c.status === 'settled' ? 'status-settled' : 'status-unsettled';
+    
+    app.innerHTML = `
+    <div class="min-h-screen p-4" style="background: linear-gradient(135deg, #eff6ff, #eef2ff);">
+        <div class="details-card">
+            <div class="text-center mb-6">
+                ${pic}
+                <h2 class="text-2xl font-bold text-gray-800">${c.name}</h2>
+                <p class="text-gray-500">📞 ${c.phone}</p>
+            </div>
+            
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-5 mb-6 border border-blue-100">
+                <div class="detail-row">
+                    <span class="detail-label"><i class="fas fa-hashtag w-6 text-blue-500"></i> Order ID</span>
+                    <span class="detail-value text-blue-600 font-bold">${c.order_id}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label"><i class="fas fa-mobile-alt w-6 text-blue-500"></i> App Name</span>
+                    <span class="detail-value">${c.app_name}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label"><i class="fas fa-box w-6 text-blue-500"></i> Product</span>
+                    <span class="detail-value">${c.product || 'N/A'}</span>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl p-5 mb-6 border border-green-100">
+                <div class="detail-row">
+                    <span class="detail-label"><i class="fas fa-credit-card w-6 text-green-500"></i> UPI ID</span>
+                    <span class="detail-value text-green-600 font-bold text-lg">${c.upi_id || 'N/A'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label"><i class="fas fa-rupee-sign w-6 text-red-500"></i> Loan Amount</span>
+                    <span class="detail-value text-2xl text-red-600 font-bold">₹ ${Number(c.loan_amount).toLocaleString()}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label"><i class="fas fa-check-circle w-6 text-green-500"></i> Settle Amount</span>
+                    <span class="detail-value text-2xl text-green-600 font-bold">₹ ${Number(c.settle_amount).toLocaleString()}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label"><i class="fas fa-info-circle w-6 text-gray-500"></i> Status</span>
+                    <span class="status-badge ${stCls} text-sm">${c.status.toUpperCase()}</span>
+                </div>
+            </div>
+
+            <div class="text-center space-y-3 mt-8">
+                <a href="upi://pay?pa=${c.upi_id || 'example@paytm'}&pn=Repayment&am=${c.settle_amount}&cu=INR&tn=Loan%20Repayment%20-%20${c.order_id}" 
+                   class="btn btn-green w-full py-4 text-lg shadow-lg shadow-green-500/20 inline-flex items-center justify-center gap-3">
+                    <i class="fas fa-qrcode text-xl"></i> Pay Now - ₹${Number(c.settle_amount).toLocaleString()}
+                </a>
+                <a href="https://wa.me/?text=Hi%2C%20I%20want%20to%20repay%20my%20loan%20-%20${c.order_id}%20-%20${c.name}" target="_blank"
+                   class="btn bg-green-500 text-white w-full py-4 text-lg shadow-lg inline-flex items-center justify-center gap-3 hover:bg-green-600">
+                    <i class="fab fa-whatsapp text-xl"></i> Contact via WhatsApp
+                </a>
+                <a href="tel:${c.phone}" class="btn bg-blue-500 text-white w-full py-4 inline-flex items-center justify-center gap-3 hover:bg-blue-600">
+                    <i class="fas fa-phone-alt"></i> Call Support
+                </a>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-gray-100 text-center">
+                <button onclick="customerLogout()" class="text-gray-400 hover:text-red-500 text-sm transition">
+                    <i class="fas fa-sign-out-alt mr-1"></i> Logout
+                </button>
+            </div>
+        </div>
+    </div>`;
+}
+
+function customerLogout() {
+    DB.set('logged_customer', null);
+    goTo('home');
+}
+
+// =============================================
+// ADMIN LOGIN
+// =============================================
+function renderAdminLogin(app) {
+    app.innerHTML = `
+    <div class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #0f172a, #1e293b);">
+        <div class="card">
+            <div class="text-center mb-8">
+                <div class="bg-blue-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-5">
+                    <i class="fas fa-shield-alt text-4xl text-blue-600"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">Admin Login</h2>
+                <p class="text-gray-500 mt-2 text-sm">Loan Recovery System - India</p>
+            </div>
+            <form id="adminLoginForm">
+                <div class="input-group">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="adminUser" placeholder="Username" required class="pl-12">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="adminPass" placeholder="Password" required class="pl-12">
+                </div>
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Login
+                </button>
+            </form>
+            <div class="mt-6 pt-6 border-t border-gray-100 text-center space-y-2">
+                <button onclick="goTo('customer-login')" class="text-blue-500 hover:text-blue-700 text-sm block w-full">
+                    <i class="fas fa-arrow-left mr-1"></i> Customer Portal
+                </button>
+                <button onclick="goTo('home')" class="text-gray-400 hover:text-gray-600 text-sm block w-full">
+                    <i class="fas fa-home mr-1"></i> Home
+                </button>
+            </div>
+        </div>
+    </div>`;
+
+    document.getElementById('adminLoginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const u = document.getElementById('adminUser').value;
+        const p = document.getElementById('adminPass').value;
+        const admin = DB.get('admin', { username: 'admin', password: 'admin123' });
+        if(u === admin.username && p === admin.password) {
+            DB.set('admin_logged', true);
+            goTo('admin');
+        } else {
+            alert('❌ Galat username ya password!');
+        }
+    });
+}
+
+// =============================================
+// ADMIN DASHBOARD
+// =============================================
+function renderAdmin(app) {
+    const custs = DB.get('customers', []);
+    const total = custs.length;
+    const unsettled = custs.filter(c => c.status === 'unsettled').length;
+    const settled = custs.filter(c => c.status === 'settled').length;
+    const totalAmt = custs.reduce((s, c) => s + Number(c.loan_amount), 0);
+    const admin = DB.get('admin', { username: 'admin' });
+    const curOtp = DB.get('otp', '123456');
+    
+    app.innerHTML = `
+    <div class="flex h-screen bg-gray-50">
+        <div id="mobOverlay" class="fixed inset-0 bg-black/50 z-40 hidden" onclick="toggleSidebar()"></div>
+        
+        <div id="adminSidebar" class="sidebar w-64 text-white p-5 flex flex-col fixed md:relative h-full z-50 -left-full md:left-0 transition-all duration-300 overflow-y-auto">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-blue-500/20 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <i class="fas fa-shield-alt text-3xl text-blue-400"></i>
+                </div>
+                <h2 class="text-lg font-bold">Admin Panel</h2>
+                <p class="text-gray-400 text-xs">Loan Recovery System</p>
+            </div>
+            <nav class="flex-1 space-y-1">
+                <div class="nav-link active" onclick="showSec('dashboard', this)"><i class="fas fa-th-large"></i> Dashboard</div>
+                <div class="nav-link" onclick="showSec('customers', this)"><i class="fas fa-users"></i> All Customers</div>
+                <div class="nav-link" onclick="showSec('add', this)"><i class="fas fa-user-plus"></i> Add Customer</div>
+                <div class="nav-link" onclick="showSec('otp', this)"><i class="fas fa-key"></i> OTP Settings</div>
+                <div class="nav-link" onclick="showSec('profile', this)"><i class="fas fa-cog"></i> Settings</div>
+            </nav>
+            <div class="pt-4 border-t border-gray-700 mt-4">
+                <div class="flex items-center gap-3 px-3 mb-3">
+                    <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center font-bold">${admin.username.charAt(0).toUpperCase()}</div>
+                    <div>
+                        <p class="text-sm font-medium">${admin.username}</p>
+                        <p class="text-xs text-gray-400">Administrator</p>
+                    </div>
+                </div>
+                <button onclick="adminLogout()" class="nav-link w-full text-red-300 hover:bg-red-500/10">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto">
+            <div class="bg-white shadow-sm px-6 py-4 flex items-center justify-between sticky top-0 z-30">
+                <div class="flex items-center gap-4">
+                    <button class="md:hidden text-2xl text-gray-600" onclick="toggleSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800" id="pageTitle">Dashboard</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-gray-500 hidden sm:block">${new Date().toLocaleDateString('en-IN')}</span>
+                    <button onclick="adminLogout()" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+
+            <div class="p-6" id="adminContent">
+                <div id="sec-dashboard">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="stat-card bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-gray-500 text-xs uppercase tracking-wider">Total Customers</p>
+                                    <h3 class="text-3xl font-bold text-gray-800 mt-1">${total}</h3>
+                                </div>
+                                <div class="bg-blue-100 p-4 rounded-2xl text-blue-500 text-2xl"><i class="fas fa-users"></i></div>
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-gray-500 text-xs uppercase tracking-wider">Unsettled</p>
+                                    <h3 class="text-3xl font-bold text-red-600 mt-1">${unsettled}</h3>
+                                </div>
+                                <div class="bg-red-100 p-4 rounded-2xl text-red-500 text-2xl"><i class="fas fa-exclamation-circle"></i></div>
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-gray-500 text-xs uppercase tracking-wider">Settled</p>
+                                    <h3 class="text-3xl font-bold text-green-600 mt-1">${settled}</h3>
+                                </div>
+                                <div class="bg-green-100 p-4 rounded-2xl text-green-500 text-2xl"><i class="fas fa-check-circle"></i></div>
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-gray-500 text-xs uppercase tracking-wider">Total Loan Amount</p>
+                                    <h3 class="text-3xl font-bold text-gray-800 mt-1">₹ ${totalAmt.toLocaleString()}</h3>
+                                </div>
+                                <div class="bg-yellow-100 p-4 rounded-2xl text-yellow-500 text-2xl"><i class="fas fa-rupee-sign"></i></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-lg font-bold text-gray-800">Recent Customers</h2>
+                            <button onclick="showSec('customers', document.querySelector('.nav-link'))" class="text-blue-500 text-sm hover:text-blue-700 font-medium">View All →</button>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Name</th><th>Phone</th><th>Order ID</th><th>App</th><th>Amount</th><th>Status</th><th>Link</th></tr></thead>
+                                <tbody>
+                                    ${custs.slice(-5).reverse().map(c => `
+                                        <tr>
+                                            <td class="font-medium">${c.name}</td>
+                                            <td>${c.phone}</td>
+                                            <td class="text-blue-600 font-medium">${c.order_id}</td>
+                                            <td>${c.app_name}</td>
+                                            <td class="font-semibold">₹${Number(c.loan_amount).toLocaleString()}</td>
+                                            <td><span class="status-badge ${c.status === 'settled' ? 'status-settled' : 'status-unsettled'}">${c.status.toUpperCase()}</span></td>
+                                            <td><button onclick="copyCustLink('${c.id}')" class="text-green-500 hover:text-green-700 text-xs underline">Copy Link</button></td>
+                                        </tr>
+                                    `).join('')}
+                                    ${custs.length === 0 ? '<tr><td colspan="7" class="text-center text-gray-400 py-8">No customers yet</td></tr>' : ''}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">Current OTP (Customer Login)</p>
+                                <div class="otp-display mt-2">${curOtp}</div>
+                            </div>
+                            <button onclick="showSec('otp', document.querySelector('.nav-link'))" class="btn btn-blue text-sm">Change OTP</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sec-customers" style="display:none;">
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                            <div class="relative w-full sm:w-80">
+                                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" id="searchInput" placeholder="Search name, phone, order..." 
+                                       class="form-input pl-10" onkeyup="searchCust()">
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="showSec('add', this)" class="btn btn-blue"><i class="fas fa-plus mr-2"></i> Add Customer</button>
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr><th>Pic</th><th>Name</th><th>Phone</th><th>Order ID</th><th>App</th><th>Product</th><th>UPI</th><th>Loan</th><th>Settle</th><th>Status</th><th>Customer Link</th><th>Actions</th></tr>
+                                </thead>
+                                <tbody id="custTbody">
+                                    ${custs.map(c => `
+                                        <tr class="cust-row">
+                                            <td>
+                                                ${c.customer_pic 
+                                                    ? `<img src="${c.customer_pic}" class="w-10 h-10 rounded-full object-cover" onerror="this.outerHTML='<div class=\\'w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-500\\'><i class=\\'fas fa-user\\'></i></div>'">`
+                                                    : `<div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-500"><i class="fas fa-user"></i></div>`}
+                                            </td>
+                                            <td class="font-medium">${c.name}</td>
+                                            <td>${c.phone}</td>
+                                            <td class="text-blue-600 font-medium">${c.order_id}</td>
+                                            <td>${c.app_name}</td>
+                                            <td class="max-w-[100px] truncate" title="${c.product || ''}">${c.product || '-'}</td>
+                                            <td class="font-mono text-xs">${c.upi_id || '-'}</td>
+                                            <td class="font-semibold">₹${Number(c.loan_amount).toLocaleString()}</td>
+                                            <td class="font-semibold text-green-600">₹${Number(c.settle_amount).toLocaleString()}</td>
+                                            <td><span class="status-badge ${c.status === 'settled' ? 'status-settled' : 'status-unsettled'}">${c.status.toUpperCase()}</span></td>
+                                            <td>
+                                                <button onclick="copyCustLink('${c.id}')" class="btn bg-green-50 text-green-600 hover:bg-green-100 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border border-green-200">
+                                                    <i class="fas fa-copy mr-1"></i> Link
+                                                </button>
+                                            </td>
+                                            <td>
+                                                <div class="flex gap-1">
+                                                    <button onclick="editCust('${c.id}')" class="text-blue-500 hover:text-blue-700 p-1.5 hover:bg-blue-50 rounded-lg transition" title="Edit"><i class="fas fa-edit"></i></button>
+                                                    <button onclick="delCust('${c.id}')" class="text-red-500 hover:text-red-700 p-1.5 hover:bg-red-50 rounded-lg transition" title="Delete"><i class="fas fa-trash"></i></button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                    ${custs.length === 0 ? '<tr><td colspan="12" class="text-center text-gray-400 py-12">No customers found</td></tr>' : ''}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-4 text-sm text-gray-400">Total: ${custs.length} customers</div>
+                    </div>
+                </div>
+
+                <div id="sec-add" style="display:none;">
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-3xl">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Add New Customer</h2>
+                        <form id="addCustForm">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Customer Name *</label>
+                                    <input type="text" name="name" required class="form-input" placeholder="Full name">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+                                    <input type="tel" name="phone" required maxlength="10" class="form-input" placeholder="10-digit number" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Order ID *</label>
+                                    <input type="text" name="order_id" required class="form-input" placeholder="e.g. ORD-001" value="${genOrderId()}">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">App Name *</label>
+                                    <select name="app_name" required class="form-input">
+                                        <option value="">Select App</option>
+                                        <option value="PayMate">PayMate</option>
+                                        <option value="LoanTap">LoanTap</option>
+                                        <option value="CashEase">CashEase</option>
+                                        <option value="QuickLoan">QuickLoan</option>
+                                        <option value="MoneyFlex">MoneyFlex</option>
+                                        <option value="CreditBee">CreditBee</option>
+                                        <option value="TrueBalance">TrueBalance</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Product</label>
+                                    <input type="text" name="product" class="form-input" placeholder="Product description">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">UPI ID</label>
+                                    <input type="text" name="upi_id" class="form-input" placeholder="example@paytm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                                    <select name="status" class="form-input">
+                                        <option value="unsettled">Unsettled</option>
+                                        <option value="settled">Settled</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Loan Amount (₹) *</label>
+                                    <input type="number" name="loan_amount" required step="1" min="0" class="form-input" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Settle Amount (₹) *</label>
+                                    <input type="number" name="settle_amount" required step="1" min="0" class="form-input" placeholder="0">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Customer Photo</label>
+                                    <input type="file" name="customer_pic" accept="image/*" class="form-input" onchange="previewPhoto(event)">
+                                    <div id="photoPreview" class="mt-2 hidden">
+                                        <img id="previewImg" class="w-20 h-20 rounded-full object-cover border-2 border-blue-500">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-8 flex gap-4">
+                                <button type="submit" class="btn btn-blue px-8"><i class="fas fa-save mr-2"></i> Save Customer</button>
+                                <button type="reset" class="btn btn-gray" onclick="document.getElementById('photoPreview')?.classList.add('hidden')">Reset</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="sec-otp" style="display:none;">
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-lg">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">OTP Settings</h2>
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-6">
+                            <p class="text-sm text-amber-700 mb-2">Current OTP</p>
+                            <div class="otp-display">${curOtp}</div>
+                            <p class="text-xs text-amber-600 mt-2">Customers will enter this OTP to login</p>
+                        </div>
+                        <form id="otpForm">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Set New OTP</label>
+                            <div class="flex gap-3">
+                                <input type="text" name="new_otp" maxlength="6" required class="form-input flex-1 text-center text-2xl tracking-widest" 
+                                       placeholder="000000" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                <button type="submit" class="btn btn-blue whitespace-nowrap"><i class="fas fa-sync mr-2"></i> Update</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="sec-profile" style="display:none;">
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-lg">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Admin Settings</h2>
+                        <form id="adminProfileForm">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                                <input type="text" id="newUsername" class="form-input" value="${admin.username}">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Current Password</label>
+                                <input type="password" id="currentPass" class="form-input" placeholder="Enter current password">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">New Password</label>
+                                <input type="password" id="newPass" class="form-input" placeholder="Enter new password">
+                            </div>
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Confirm New Password</label>
+                                <input type="password" id="confirmPass" class="form-input" placeholder="Confirm new password">
+                            </div>
+                            <button type="submit" class="btn btn-blue"><i class="fas fa-save mr-2"></i> Update</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="linkModal">
+        <div class="modal-content text-center">
+            <div class="text-6xl text-green-500 mb-4"><i class="fas fa-check-circle"></i></div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">✅ Customer Link Generated!</h2>
+            <p class="text-gray-500 text-sm mb-4">Yeh link customer ko bhejein. Woh phone + OTP se login karega.</p>
+            <div class="link-box">
+                <p class="text-sm text-gray-500 mb-2">Customer Link:</p>
+                <p id="generatedLink" class="text-blue-600 font-bold text-sm"></p>
+            </div>
+            <div class="bg-blue-50 rounded-xl p-4 mb-6 text-left text-sm text-blue-700">
+                <p><i class="fas fa-info-circle mr-1"></i> Customer is link ko khol kar:</p>
+                <ul class="list-disc list-inside mt-2 text-gray-600">
+                    <li>Apna <strong>Phone Number</strong> daalega</li>
+                    <li><strong>OTP</strong> daalega (jo aapne admin panel mein set kiya)</li>
+                    <li>Apni <strong>details + Repay option</strong> dekhega</li>
+                </ul>
+            </div>
+            <div class="flex gap-3 justify-center">
+                <button onclick="copyLink()" class="btn btn-blue px-8"><i class="fas fa-copy mr-2"></i> Copy Link</button>
+                <button onclick="closeLinkModal()" class="btn btn-gray">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Edit Customer</h2>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-3xl">&times;</button>
+            </div>
+            <form id="editCustForm">
+                <input type="hidden" id="edit_id">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium text-gray-700 mb-2">Name</label><input type="text" id="edit_name" required class="form-input"></div>
+                    <div><label class="block text-sm font-medium text-gray-700 mb-2">Phone</label><input type="tel" id="edit_phone" required maxlength="10" class="form-input"></div>
+                    <div><label class="block text-sm font-medium text-gray-700 mb-2">Order ID</label><input type="text" id="edit_order_id" required class="form-input"></div>
+                    <div><label class="block text-sm font-medium text-gray-700 mb-2">App Name</label><input type="text" id="edit_app_name" required class="form-input"></div>
+                    <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-2">Product</label><input type="text" id="edit_product" class="form-input"></div>
+                    <div><label class="block text-sm font-medium text-gray-700 mb-2">UPI ID</label><input type="text" id="edit_upi" class="form-input"></div>
+                    <div><label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                        <select id="edit_status" class="form-input">
+                            <option value="unsettled">Unsettled</option>
+                            <option value="settled">Settled</option>
+                        </select>
+                    </div>
+                    <div><label class="block text-sm font-medium text-gray-700 mb-2">Loan Amount (₹)</label><input type="number" id="edit_loan" required step="1" class="form-input"></div>
+                    <div><label class="block text-sm font-medium text-gray-700 mb-2">Settle Amount (₹)</label><input type="number" id="edit_settle" required step="1" class="form-input"></div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Photo (optional)</label>
+                        <input type="file" id="edit_photo" accept="image/*" class="form-input">
+                        <div id="editPhotoPreview" class="mt-2 hidden">
+                            <img id="editPreviewImg" class="w-16 h-16 rounded-full object-cover border-2 border-blue-500">
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6"><button type="submit" class="btn btn-blue w-full"><i class="fas fa-save mr-2"></i> Update Customer</button></div>
+            </form>
+        </div>
+    </div>
+    `;
+
+    document.getElementById('addCustForm')?.addEventListener('submit', handleAddCust);
+    document.getElementById('otpForm')?.addEventListener('submit', handleOtpUpd);
+    document.getElementById('adminProfileForm')?.addEventListener('submit', handleProfileUpd);
+    document.getElementById('editCustForm')?.addEventListener('submit', handleEditCust);
+}
+
+// =============================================
+// ADMIN SECTION SWITCHING
+// =============================================
+function showSec(sec, el) {
+    document.querySelectorAll('[id^="sec-"]').forEach(s => s.style.display = 'none');
+    const t = document.getElementById('sec-' + sec);
+    if(t) t.style.display = 'block';
+    
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    if(el && el.classList) el.classList.add('active');
+    
+    const titles = { dashboard: 'Dashboard', customers: 'All Customers', add: 'Add Customer', otp: 'OTP Settings', profile: 'Settings' };
+    const te = document.getElementById('pageTitle');
+    if(te) te.textContent = titles[sec] || 'Dashboard';
+    
+    document.getElementById('adminSidebar')?.classList.remove('open');
+    document.getElementById('mobOverlay')?.classList.add('hidden');
+}
+
+function toggleSidebar() {
+    const s = document.getElementById('adminSidebar');
+    const o = document.getElementById('mobOverlay');
+    s.classList.toggle('open');
+    if(o) o.classList.toggle('hidden');
+}
+
+// =============================================
+// SEARCH CUSTOMERS
+// =============================================
+function searchCust() {
+    const inp = document.getElementById('searchInput');
+    if(!inp) return;
+    const v = inp.value.toUpperCase();
+    document.querySelectorAll('.cust-row').forEach(r => {
+        r.style.display = r.textContent.toUpperCase().includes(v) ? '' : 'none';
+    });
+}
+
+// =============================================
+// ADD CUSTOMER HANDLER
+// =============================================
+function handleAddCust(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    
+    const name = fd.get('name');
+    const phone = fd.get('phone');
+    const order_id = fd.get('order_id');
+    const app_name = fd.get('app_name');
+    const product = fd.get('product') || '';
+    const upi_id = fd.get('upi_id') || '';
+    const status = fd.get('status');
+    const loan_amount = parseFloat(fd.get('loan_amount')) || 0;
+    const settle_amount = parseFloat(fd.get('settle_amount')) || 0;
+    
+    if(!name || !phone || !order_id || !app_name || !loan_amount || !settle_amount) {
+        alert('⚠️ Please fill all required fields'); return;
+    }
+    if(phone.length !== 10) { alert('Phone must be 10 digits'); return; }
+    
+    let custs = DB.get('customers', []);
+    if(custs.find(c => c.phone === phone)) { alert('❌ Phone already exists!'); return; }
+    if(custs.find(c => c.order_id === order_id)) { alert('❌ Order ID already exists!'); return; }
+    
+    let pic = '';
+    const pf = fd.get('customer_pic');
+    if(pf && pf.size > 0) pic = URL.createObjectURL(pf);
+    
+    custs.push({
+        id: genId(), name, phone, order_id, app_name, product, upi_id,
+        status, loan_amount, settle_amount, customer_pic: pic,
+        created_at: new Date().toISOString()
+    });
+    
+    DB.set('customers', custs);
+    alert('✅ Customer added successfully!');
+    e.target.reset();
+    document.getElementById('photoPreview')?.classList.add('hidden');
+    
+    renderAdmin(document.getElementById('app'));
+    setTimeout(() => showSec('customers', document.querySelector('.nav-link')), 100);
+}
+
+// =============================================
+// PHOTO PREVIEW
+// =============================================
+function previewPhoto(ev) {
+    const f = ev.target.files[0];
+    if(f) {
+        const r = new FileReader();
+        r.onload = function(e) {
+            const pv = document.getElementById('photoPreview');
+            const im = document.getElementById('previewImg');
+            if(pv && im) { im.src = e.target.result; pv.classList.remove('hidden'); }
+        };
+        r.readAsDataURL(f);
+    }
+}
+
+// =============================================
+// EDIT CUSTOMER
+// =============================================
+function editCust(id) {
+    const custs = DB.get('customers', []);
+    const c = custs.find(x => x.id === id);
+    if(!c) return;
+    
+    document.getElementById('edit_id').value = c.id;
+    document.getElementById('edit_name').value = c.name;
+    document.getElementById('edit_phone').value = c.phone;
+    document.getElementById('edit_order_id').value = c.order_id;
+    document.getElementById('edit_app_name').value = c.app_name;
+    document.getElementById('edit_product').value = c.product || '';
+    document.getElementById('edit_upi').value = c.upi_id || '';
+    document.getElementById('edit_loan').value = c.loan_amount;
+    document.getElementById('edit_settle').value = c.settle_amount;
+    document.getElementById('edit_status').value = c.status;
+    
+    if(c.customer_pic) {
+        const pv = document.getElementById('editPhotoPreview');
+        const im = document.getElementById('editPreviewImg');
+        if(pv && im) { im.src = c.customer_pic; pv.classList.remove('hidden'); }
+    }
+    
+    document.getElementById('editModal').classList.add('active');
+}
+
+function closeEditModal() { document.getElementById('editModal').classList.remove('active'); }
+
+function handleEditCust(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit_id').value;
+    const name = document.getElementById('edit_name').value;
+    const phone = document.getElementById('edit_phone').value;
+    const order_id = document.getElementById('edit_order_id').value;
+    const app_name = document.getElementById('edit_app_name').value;
+    const product = document.getElementById('edit_product').value;
+    const upi_id = document.getElementById('edit_upi').value;
+    const status = document.getElementById('edit_status').value;
+    const loan_amount = parseFloat(document.getElementById('edit_loan').value);
+    const settle_amount = parseFloat(document.getElementById('edit_settle').value);
+    
+    let custs = DB.get('customers', []);
+    const idx = custs.findIndex(c => c.id === id);
+    if(idx === -1) return;
+    
+    const pf = document.getElementById('edit_photo').files[0];
+    let pic = custs[idx].customer_pic;
+    if(pf) pic = URL.createObjectURL(pf);
+    
+    custs[idx] = { ...custs[idx], name, phone, order_id, app_name, product, upi_id, status, loan_amount, settle_amount, customer_pic: pic };
+    DB.set('customers', custs);
+    
+    closeEditModal();
+    alert('✅ Customer updated!');
+    renderAdmin(document.getElementById('app'));
+    setTimeout(() => showSec('customers', document.querySelector('.nav-link')), 100);
+}
+
+// =============================================
+// DELETE CUSTOMER
+// =============================================
+function delCust(id) {
+    if(!confirm('⚠️ Confirm delete? This cannot be undone!')) return;
+    let custs = DB.get('customers', []).filter(c => c.id !== id);
+    DB.set('customers', custs);
+    alert('🗑️ Deleted!');
+    renderAdmin(document.getElementById('app'));
+    setTimeout(() => showSec('customers', document.querySelector('.nav-link')), 100);
+}
+
+// =============================================
+// CUSTOMER LINK GENERATOR
+// =============================================
+function copyCustLink(id) {
+    const base = window.location.origin + window.location.pathname;
+    const link = base + '?customer=' + id;
+    document.getElementById('generatedLink').textContent = link;
+    document.getElementById('linkModal').classList.add('active');
+}
+
+function closeLinkModal() { document.getElementById('linkModal').classList.remove('active'); }
+
+function copyLink() {
+    const link = document.getElementById('generatedLink').textContent;
+    navigator.clipboard.writeText(link).then(() => {
+        alert('✅ Link copied to clipboard!');
+    }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = link;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        alert('✅ Link copied!');
+    });
+}
+
+// =============================================
+// OTP UPDATE
+// =============================================
+function handleOtpUpd(e) {
+    e.preventDefault();
+    const otp = e.target.querySelector('[name="new_otp"]').value;
+    if(otp.length !== 6) { alert('OTP must be 6 digits!'); return; }
+    DB.set('otp', otp);
+    alert('✅ OTP updated successfully! New OTP: ' + otp);
+    renderAdmin(document.getElementById('app'));
+}
+
+// =============================================
+// ADMIN PROFILE UPDATE
+// =============================================
+function handleProfileUpd(e) {
+    e.preventDefault();
+    const nu = document.getElementById('newUsername').value;
+    const cp = document.getElementById('currentPass').value;
+    const np = document.getElementById('newPass').value;
+    const cf = document.getElementById('confirmPass').value;
+    const admin = DB.get('admin', { username: 'admin', password: 'admin123' });
+    
+    if(cp && cp !== admin.password) { alert('Current password wrong!'); return; }
+    if(np && np !== cf) { alert('Passwords do not match!'); return; }
+    
+    DB.set('admin', { username: nu, password: np || admin.password });
+    alert('✅ Settings updated!');
+    renderAdmin(document.getElementById('app'));
+}
+
+// =============================================
+// ADMIN LOGOUT
+// =============================================
+function adminLogout() {
+    if(!confirm('Logout?')) return;
+    DB.set('admin_logged', false);
+    goTo('home');
+}
+
+// =============================================
+// INIT - Check URL on load
+// =============================================
+$(document).ready(function() {
+    DB.init();
+    
+    $(document).on('click', '.modal-overlay', function(e) {
+        if(e.target === this) $(this).removeClass('active');
+    });
+    
+    const params = new URLSearchParams(window.location.search);
+    const cid = params.get('customer');
+    
+    if(cid) {
+        const custs = DB.get('customers', []);
+        if(custs.find(c => c.id === cid)) {
+            goTo('customer-login', { customerId: cid });
+            return;
+        }
+    }
+    
+    const loggedCust = DB.get('logged_customer');
+    const isAdmin = DB.get('admin_logged');
+    
+    if(loggedCust) {
+        const custs = DB.get('customers', []);
+        if(custs.find(c => c.id === loggedCust)) renderCustomerDetails(document.getElementById('app'));
+        else { DB.set('logged_customer', null); renderHome(document.getElementById('app')); }
+    } else if(isAdmin) {
+        renderAdmin(document.getElementById('app'));
+    } else {
+        renderHome(document.getElementById('app'));
+    }
+});
+</script>
+
+</body>
+</html>
